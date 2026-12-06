@@ -51,12 +51,12 @@ func TestSchedulerUsesBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.runner.Replies["git ls-tree --name-only origin/master -- .beads/plans/"] = verify.Reply{Out: ".beads/plans/p.jsonl\n"}
+	w.runner.Replies["git ls-tree -r --name-only origin/master -- .beads/plans/"] = verify.Reply{Out: ".beads/plans/p.jsonl\n"}
 	w.runner.Replies["git show origin/master:.beads/plans/p.jsonl"] = verify.Reply{Out: `{"id":"p-1","status":"open"}` + "\n"}
 	if err := s.Tick(context.Background()); err != nil {
 		t.Fatalf("tick: %v\n%s", err, w.out.String())
 	}
-	if !strings.Contains(strings.Join(w.runner.Calls, "\n"), "git ls-tree --name-only origin/master") {
+	if !strings.Contains(strings.Join(w.runner.Calls, "\n"), "git ls-tree -r --name-only origin/master") {
 		t.Errorf("the plan was not read on origin/master: %v", w.runner.Calls)
 	}
 }
