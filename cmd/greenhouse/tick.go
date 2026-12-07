@@ -138,7 +138,9 @@ func (s *scheduler) readLanded(ctx context.Context) (plan.Landed, error) {
 		fmt.Fprintf(s.out, "git fetch origin failed (%v: %s); reading %s as last fetched\n",
 			err, strings.TrimSpace(string(out)), s.base)
 	}
-	out, err := git("ls-tree", "--name-only", s.base, "--", plan.ExportDir)
+	// -r: a plan exported one file per bead keeps them in a directory per
+	// plan (.beads/plans/<plan>/<bead>.jsonl, nugit ADR-0067).
+	out, err := git("ls-tree", "-r", "--name-only", s.base, "--", plan.ExportDir)
 	if err != nil {
 		return nil, fmt.Errorf("git ls-tree: %w: %s", err, strings.TrimSpace(string(out)))
 	}

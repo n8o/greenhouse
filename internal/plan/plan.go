@@ -43,7 +43,8 @@ type Dependency struct {
 // Approved reports whether the bead carries ApprovedLabel.
 func (b Bead) Approved() bool { return slices.Contains(b.Labels, ApprovedLabel) }
 
-// ExportDir holds the exported plan, one JSONL file per plan (ADR-0005).
+// ExportDir holds the exported plan (ADR-0005): one JSONL file per plan, or
+// one per bead in a directory per plan (nugit ADR-0067).
 const ExportDir = ".beads/plans/"
 
 // Landed is the set of beads whose close reached the default branch: the

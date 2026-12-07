@@ -222,14 +222,14 @@ func TestClosedLocallyWithoutRunParks(t *testing.T) {
 func TestUnreadableMainPlanFailsTick(t *testing.T) {
 	w := newWorld(t)
 	w.plan.Beads[0].Status = "closed"
-	w.runner.Replies["git ls-tree --name-only origin/main -- .beads/plans/"] = verify.Reply{}
+	w.runner.Replies["git ls-tree -r --name-only origin/main -- .beads/plans/"] = verify.Reply{}
 	before := w.snapshot()
 	if err := w.s.Tick(context.Background()); err == nil || !strings.Contains(err.Error(), "no plan under .beads/plans/") {
 		t.Fatalf("want a tick error, got %v", err)
 	}
 	w.want(w.snapshot() == before, "a tick that cannot read main changes nothing")
 
-	w.runner.Replies["git ls-tree --name-only origin/main -- .beads/plans/"] = verify.Reply{Out: ".beads/plans/p.jsonl\n"}
+	w.runner.Replies["git ls-tree -r --name-only origin/main -- .beads/plans/"] = verify.Reply{Out: ".beads/plans/p.jsonl\n"}
 	w.runner.Replies["git fetch --quiet origin"] = verify.Reply{Err: errors.New("offline")}
 	w.land("p-1")
 	w.tick()

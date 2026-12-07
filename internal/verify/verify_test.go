@@ -219,3 +219,13 @@ func TestExec(t *testing.T) {
 		t.Errorf("a hung command was not killed: err %v after %v", err, time.Since(start))
 	}
 }
+
+// Beads are matched by id, not by file, so a PR on a store that moved to one
+// file per bead (nugit ADR-0067) is scoped the same way.
+func TestPlanScopeAcrossLayouts(t *testing.T) {
+	before := [][]byte{[]byte(`{"id":"p-1","status":"open"}` + "\n" + `{"id":"p-2","status":"open"}` + "\n")}
+	after := [][]byte{[]byte(`{"id":"p-1","status":"closed","close_reason":"this PR"}` + "\n"), []byte(`{"id":"p-2","status":"open"}` + "\n")}
+	if got := planScope("p-1", before, after); got != nil {
+		t.Errorf("planScope = %q", got)
+	}
+}

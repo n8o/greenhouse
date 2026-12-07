@@ -158,7 +158,7 @@ func newWorld(t *testing.T) *world {
 			"git show abc:.beads/plans/p.jsonl":                             {Out: `{"id":"p-1","status":"open"}` + "\n"},
 			"git show HEAD:.beads/plans/p.jsonl":                            {Out: `{"id":"p-1","status":"closed","close_reason":"this PR"}` + "\n"},
 			// The plan on origin/main: nothing has landed yet.
-			"git ls-tree --name-only origin/main -- .beads/plans/": {Out: ".beads/plans/p.jsonl\n"},
+			"git ls-tree -r --name-only origin/main -- .beads/plans/": {Out: ".beads/plans/p.jsonl\n"},
 		}},
 		clock: time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC),
 	}
@@ -724,4 +724,18 @@ func TestTickHoldsTheNextStageOnAQuestion(t *testing.T) {
 	w.plan.Beads[0].Acceptance = "AC-1: admins only"
 	w.tick()
 	w.want(w.stage("p-1") == "implement" && len(w.deck.Launched) == 2, "answered bead must launch implement, got %q", w.stage("p-1"))
+}
+
+// A plan exported one file per bead (nugit ADR-0067) is read as landed the
+// same way: p-1 closed on main unblocks p-2.
+func TestTickReadsAPerBeadPlan(t *testing.T) {
+	w := newWorld(t)
+	w.plan.Beads[0].Status = "closed"
+	w.plan.Beads[0].Labels = append(w.plan.Beads[0].Labels, "stage:done")
+	w.runner.Replies["git ls-tree -r --name-only origin/main -- .beads/plans/"] = verify.Reply{
+		Out: ".beads/plans/p/p-1.jsonl\n.beads/plans/p/p-2.jsonl\n"}
+	w.runner.Replies["git show origin/main:.beads/plans/p/p-1.jsonl"] = verify.Reply{Out: `{"id":"p-1","status":"closed"}` + "\n"}
+	w.runner.Replies["git show origin/main:.beads/plans/p/p-2.jsonl"] = verify.Reply{Out: `{"id":"p-2","status":"open"}` + "\n"}
+	w.tick()
+	w.want(w.stage("p-2") == "spec", "p-2 must start once p-1's close is on main, got %q\n%s", w.stage("p-2"), w.out.String())
 }
